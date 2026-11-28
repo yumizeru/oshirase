@@ -13,11 +13,11 @@ const TAGLINE = "お知らせ文・案内文を無料でお試し作成";
 
 // ジャンル（並び順もこのとおり）
 const GENRES = [
-  { id: "chintai", bundle: 9221013, name: "賃貸管理・マンション", sets: [1, 3, 6, 2, 4, 5, 9, 7] },
-  { id: "chiiki", bundle: 9221024, name: "町内会・PTA・学校・習い事", sets: [8, 126, 127, 10, 109, 21, 20, 81, 82, 36, 128, 136] },
-  { id: "shanai", bundle: 9221040, name: "会社・職場の事務", sets: [15, 61, 62, 47, 45, 46, 16, 18, 57, 58, 59, 60, 31, 43, 51, 70, 150] },
-  { id: "mise", bundle: 9221050, name: "お店・医院・お客様・取引先", sets: [13, 76, 14, 23, 134, 22, 84, 135, 137, 30, 17, 69, 77, 12, 19, 35] },
-  { id: "kurashi", bundle: 9221062, name: "あいさつ状・冠婚葬祭", sets: [29, 89, 90, 91, 92, 93, 94, 95, 145] },
+  { id: "chintai", price: 1200, bundle: 9221013, name: "賃貸管理・マンション", sets: [1, 3, 6, 2, 4, 5, 9, 7] },
+  { id: "chiiki", price: 1800, bundle: 9221024, name: "町内会・PTA・学校・習い事", sets: [8, 126, 127, 10, 109, 21, 20, 81, 82, 36, 128, 136] },
+  { id: "shanai", price: 2000, bundle: 9221040, name: "会社・職場の事務", sets: [15, 61, 62, 47, 45, 46, 16, 18, 57, 58, 59, 60, 31, 43, 51, 70, 150] },
+  { id: "mise", price: 2000, bundle: 9221050, name: "お店・医院・お客様・取引先", sets: [13, 76, 14, 23, 134, 22, 84, 135, 137, 30, 17, 69, 77, 12, 19, 35] },
+  { id: "kurashi", price: 1300, bundle: 9221062, name: "あいさつ状・冠婚葬祭", sets: [29, 89, 90, 91, 92, 93, 94, 95, 145] },
 ];
 
 // BOOTHの商品番号と、公開済みのnote記事（QUEUE.md・booth_ids.txt から読む）
@@ -31,6 +31,12 @@ function links() {
     put(+n[2], "booth", +b[1]);
     const nt = l.match(/note\.com\/yumizeru_friday\/n\/(n[0-9a-f]+)/);
     if (n[1] === "x" && nt) put(+n[2], "note", nt[1]);
+  }
+  // note の公開セクションの行（「- [x] note 134 …／ note https://note.com/…」）
+  for (const l of fs.readFileSync(path.join(SRC, "QUEUE.md"), "utf8").split(/\r?\n/)) {
+    const n = l.match(/^- \[x\] note 0*(\d+) /);
+    const nt = l.match(/note\.com\/yumizeru_friday\/n\/(n[0-9a-f]+)/);
+    if (n && nt && !(m[n[1]] && m[n[1]].note)) put(+n[1], "note", nt[1]);
   }
   for (const l of fs.readFileSync(path.join(SRC, "booth_ids.txt"), "utf8").trim().split(/\r?\n/)) {
     const [n, id] = l.trim().split(/\s+/);
@@ -175,7 +181,7 @@ const cta = (s) => `<aside class="cta">
 <h2>印刷・保存はWord版で</h2>
 <p>「${esc(s.name)}」${s.count}種を、そのまま編集できるWordファイル（A4・1ページ）にまとめました。差し替える箇所は黄色で分かるようにしてあります。</p>
 <p class="cta-links"><a class="btn" href="${BOOTH}${s.booth}">BOOTHで見る（${s.count}種）</a>${s.note ? `<a class="btn sub" href="${NOTE}${s.note}">noteで見る</a>` : ""}</p>
-<p class="bundle">「${esc(s.genre.name)}」の文書をまとめて使うなら、<a href="${BOOTH}${s.genre.bundle}">まとめ買いセット（${s.genre.sets.length}組・2,000円）</a>がお得です。</p>
+<p class="bundle">「${esc(s.genre.name)}」の文書をまとめて使うなら、<a href="${BOOTH}${s.genre.bundle}">まとめ買いセット（${s.genre.sets.length}組・${s.genre.price.toLocaleString("ja-JP")}円）</a>がお得です。</p>
 </aside>`;
 
 // 組ごとの一覧（トップとジャンルのページで使う）
