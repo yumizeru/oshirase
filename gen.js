@@ -81,6 +81,17 @@ function blocks(t, conf) {
   return b;
 }
 
+// お試し版のページに載せるのは冒頭だけ（宛名・差出人・題名・あいさつ・本文の最初の段落）。
+// 続きはページのデータにも入れない（ソースを見ても全文は取れない）。最後に「続きはWord版で」の印を置く
+function preview(b) {
+  const ti = b.findIndex((x) => x.k === "title");
+  let i = ti + 1, ps = 0;
+  while (i < b.length && b[i].k === "p" && ps < 2) { i++; ps++; }
+  // 短い文書で全部出てしまうときは、段落を1つ減らす（必ず途中で切る）
+  while (i >= b.length && i > ti + 1) i--;
+  return b.slice(0, i).concat([{ k: "cut", s: "", n: b.length - i }]);
+}
+
 // 検索結果に出す説明文（本文の最初の文から作る）
 function summary(t) {
   const first = plain(t.body[0] || t.title).split("。")[0];
@@ -115,7 +126,7 @@ for (const g of GENRES) {
       if (t.sheet) return;
       const d = {
         slug: `s${n}-${String(i + 1).padStart(2, "0")}`, title: plain(t.title), set,
-        desc: summary(t), blocks: blocks(t, conf), names,
+        desc: summary(t), blocks: preview(blocks(t, conf)), names,
       };
       d.tip = TIPS[d.slug];
       if (d.tip) d.desc = d.tip.when;
@@ -153,7 +164,7 @@ const head = (title, desc, url, depth) => `<!doctype html>
 `;
 
 const footer = (depth) => `<footer class="site">
-<p>このサイトはお試し版です（登録不要・無料）。印刷・保存して使うときは、Word版（BOOTH）をご利用ください。内容は、契約や会則・社内のルールに合わせてご確認ください。</p>
+<p>このサイトはお試し版です（登録不要・無料）。文面は書き出しの部分だけ表示しています。全文と印刷・保存は、Word版（BOOTH）をご利用ください。内容は、契約や会則・社内のルールに合わせてご確認ください。</p>
 <p><a href="${depth}">${SITE}</a>　｜　<a href="${depth}c/">計算ツール</a>　｜　<a href="https://yumizeru.booth.pm/items/9218710">無料お試し版</a>　｜　<a href="https://yumizeru.booth.pm/">Word版テンプレート（BOOTH）</a>　｜　<a href="https://note.com/yumizeru_friday">書き方のコツ（note）</a>　｜　<a href="https://x.com/jimu_template">X</a></p>
 </footer>
 </body>
@@ -189,7 +200,7 @@ for (const d of docs) {
   const html = head(title, desc, url, "../") + `<main>
 <nav class="crumb"><a href="../">トップ</a> ＞ <a href="../g/${s.genre.id}.html">${esc(s.genre.name)}</a> ＞ ${esc(s.name)}</nav>
 <h1>${esc(d.title)}<small>の文例・テンプレート</small></h1>
-<p class="lead">入力欄を埋めると、文面に入ります。黄色の部分はまだ書き換えていない箇所です。このページはお試し版です。印刷・保存して使うときは、Word版（BOOTH）をご利用ください。</p>
+<p class="lead">入力欄を埋めると、文面に入ります。黄色の部分はまだ書き換えていない箇所です。このページはお試し版なので、文面は書き出しの部分だけ表示しています。全文と印刷・保存は、Word版（BOOTH）をご利用ください。</p>
 <div class="app">
   <form class="fields" id="fields" autocomplete="off"></form>
   <div class="preview">
@@ -213,7 +224,7 @@ ${same.length ? `<section class="more">
 <p><a href="../g/${s.genre.id}.html">${esc(s.genre.name)}の文書をすべて見る</a></p>
 </section>` : ""}
 </main>
-<script>window.DOC=${json({ set: s.n, names: d.names, blocks: d.blocks })}</script>
+<script>window.DOC=${json({ set: s.n, names: d.names, blocks: d.blocks, booth: BOOTH + s.booth })}</script>
 <script src="../app.js"></script>
 ` + footer("../");
   fs.writeFileSync(path.join(out, "d", `${d.slug}.html`), html);

@@ -95,6 +95,7 @@
       else if (b.k === "contact") { if (!inBox) { h += '<div class="contact">'; inBox = true; } h += "<p>" + fill(b.s, true) + "</p>"; }
       else if (b.k === "title") h += "<h2>" + fill(b.s, true) + "</h2>";
       else if (b.k === "table") h += table(b);
+      else if (b.k === "cut") h += '<div class="cut"><div class="ghost"><i></i><i></i><i></i><i></i><i></i></div><p>この先の文面（本文の続き・記・お問い合わせ先など）と、印刷・保存はWord版で</p><a class="btn" href="' + esc(D.booth) + '">続きをWord版で見る（BOOTH）</a></div>';
       else h += '<p class="' + b.k + '">' + fill(b.s, true) + "</p>";
     });
     if (inList) h += "</ul>";

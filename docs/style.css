@@ -103,6 +103,11 @@ button.sub, .btn.sub { background: #fff; color: var(--navy); }
 .paper .sheet th { background: #e8edf3; font-family: "Hiragino Sans", "Yu Gothic", sans-serif; }
 .paper .todo { background: var(--todo); }
 .paper .ok { background: var(--ok); }
+.paper .cut { margin-top: 10px; text-align: center; font-family: "Hiragino Sans", "Yu Gothic", sans-serif; }
+.paper .cut .ghost { margin-bottom: 18px; -webkit-mask-image: linear-gradient(#000, transparent); mask-image: linear-gradient(#000, transparent); }
+.paper .cut .ghost i { display: block; height: .8em; margin: 0 0 .95em; background: #e4e7ec; border-radius: 4px; }
+.paper .cut .ghost i:nth-child(odd) { width: 92%; } .paper .cut .ghost i:nth-child(even) { width: 78%; }
+.paper .cut p { font-weight: bold; color: var(--navy); margin-bottom: 10px; }
 
 /* 販売への案内 */
 .cta { background: #eef3fa; border: 2px solid var(--navy-2); border-radius: 10px; padding: 18px; margin: 24px 0 16px; }
