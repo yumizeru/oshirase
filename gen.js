@@ -9,15 +9,15 @@ const BASE = "https://yumizeru.github.io/oshirase/";
 const SITE = "お知らせ文メーカー";
 const NOTE = "https://note.com/yumizeru_friday/n/";
 const BOOTH = "https://yumizeru.booth.pm/items/";
-const TAGLINE = "お知らせ文・案内文を無料で作成・印刷";
+const TAGLINE = "お知らせ文・案内文を無料でお試し作成";
 
 // ジャンル（並び順もこのとおり）
 const GENRES = [
-  { id: "chintai", name: "賃貸管理・マンション", sets: [1, 3, 6, 2, 4, 5, 9, 7] },
-  { id: "chiiki", name: "町内会・PTA・学校・習い事", sets: [8, 126, 127, 10, 109, 21, 20, 81, 82, 36, 128, 136] },
-  { id: "shanai", name: "会社・職場の事務", sets: [15, 61, 62, 47, 45, 46, 16, 18, 57, 58, 59, 60, 31, 43, 51, 70, 150] },
-  { id: "mise", name: "お店・医院・お客様・取引先", sets: [13, 76, 14, 23, 134, 22, 84, 135, 137, 30, 17, 69, 77, 12, 19, 35] },
-  { id: "kurashi", name: "あいさつ状・冠婚葬祭", sets: [29, 89, 90, 91, 92, 93, 94, 95, 145] },
+  { id: "chintai", bundle: 9221013, name: "賃貸管理・マンション", sets: [1, 3, 6, 2, 4, 5, 9, 7] },
+  { id: "chiiki", bundle: 9221024, name: "町内会・PTA・学校・習い事", sets: [8, 126, 127, 10, 109, 21, 20, 81, 82, 36, 128, 136] },
+  { id: "shanai", bundle: 9221040, name: "会社・職場の事務", sets: [15, 61, 62, 47, 45, 46, 16, 18, 57, 58, 59, 60, 31, 43, 51, 70, 150] },
+  { id: "mise", bundle: 9221050, name: "お店・医院・お客様・取引先", sets: [13, 76, 14, 23, 134, 22, 84, 135, 137, 30, 17, 69, 77, 12, 19, 35] },
+  { id: "kurashi", bundle: 9221062, name: "あいさつ状・冠婚葬祭", sets: [29, 89, 90, 91, 92, 93, 94, 95, 145] },
 ];
 
 // BOOTHの商品番号と、公開済みのnote記事（QUEUE.md・booth_ids.txt から読む）
@@ -87,6 +87,16 @@ function summary(t) {
   return first.length > 70 ? first.slice(0, 70) + "…" : first + "。";
 }
 
+// 文書ごとの解説（tips/*.txt、1行 = slug|使う場面|ポイント|ポイント…）
+const TIPS = {};
+for (const f of fs.readdirSync(path.join(__dirname, "tips"))) {
+  for (const l of fs.readFileSync(path.join(__dirname, "tips", f), "utf8").split(/\r?\n/)) {
+    if (!l.trim()) continue;
+    const [slug, when, ...points] = l.split("|");
+    TIPS[slug] = { when, points };
+  }
+}
+
 const L = links();
 const docs = [];
 const sets = [];
@@ -97,7 +107,7 @@ for (const g of GENRES) {
     if (!lk.booth) throw new Error(`BOOTHの商品番号がない: 第${n}弾`);
     const set = {
       n, name: conf.name, genre: g, booth: lk.booth, note: lk.note,
-      count: conf.items.length, price: conf.items.length >= 10 ? "780円" : "480円", docs: [],
+      count: conf.items.length, docs: [],
     };
     // 個別の入居者あての組は、名前の欄を「入居者のお名前」と出す
     const names = ["individual", "applicant"].includes(conf.to) ? { "〇〇 〇〇": conf.to === "applicant" ? "お申込者のお名前" : "入居者のお名前" } : {};
@@ -107,6 +117,8 @@ for (const g of GENRES) {
         slug: `s${n}-${String(i + 1).padStart(2, "0")}`, title: plain(t.title), set,
         desc: summary(t), blocks: blocks(t, conf), names,
       };
+      d.tip = TIPS[d.slug];
+      if (d.tip) d.desc = d.tip.when;
       set.docs.push(d);
       docs.push(d);
     });
@@ -141,7 +153,7 @@ const head = (title, desc, url, depth) => `<!doctype html>
 `;
 
 const footer = (depth) => `<footer class="site">
-<p>文面は自由にお使いいただけます（登録不要・無料）。内容は、契約や会則・社内のルールに合わせてご確認ください。</p>
+<p>このサイトはお試し版です（登録不要・無料）。印刷・保存して使うときは、Word版（BOOTH）をご利用ください。内容は、契約や会則・社内のルールに合わせてご確認ください。</p>
 <p><a href="${depth}">${SITE}</a>　｜　<a href="${depth}c/">計算ツール</a>　｜　<a href="https://yumizeru.booth.pm/items/9218710">無料お試し版</a>　｜　<a href="https://yumizeru.booth.pm/">Word版テンプレート（BOOTH）</a>　｜　<a href="https://note.com/yumizeru_friday">書き方のコツ（note）</a>　｜　<a href="https://x.com/jimu_template">X</a></p>
 </footer>
 </body>
@@ -149,9 +161,10 @@ const footer = (depth) => `<footer class="site">
 `;
 
 const cta = (s) => `<aside class="cta">
-<h2>Word版なら、ロゴや表も自由に直せます</h2>
+<h2>印刷・保存はWord版で</h2>
 <p>「${esc(s.name)}」${s.count}種を、そのまま編集できるWordファイル（A4・1ページ）にまとめました。差し替える箇所は黄色で分かるようにしてあります。</p>
-<p class="cta-links"><a class="btn" href="${BOOTH}${s.booth}">BOOTHで見る（${s.count}種 ${s.price}）</a>${s.note ? `<a class="btn sub" href="${NOTE}${s.note}">noteで見る</a>` : ""}</p>
+<p class="cta-links"><a class="btn" href="${BOOTH}${s.booth}">BOOTHで見る（${s.count}種）</a>${s.note ? `<a class="btn sub" href="${NOTE}${s.note}">noteで見る</a>` : ""}</p>
+<p class="bundle">「${esc(s.genre.name)}」の文書をまとめて使うなら、<a href="${BOOTH}${s.genre.bundle}">まとめ買いセット（${s.genre.sets.length}組・2,000円）</a>がお得です。</p>
 </aside>`;
 
 // 組ごとの一覧（トップとジャンルのページで使う）
@@ -170,24 +183,29 @@ fs.mkdirSync(path.join(out, "g"), { recursive: true });
 for (const d of docs) {
   const s = d.set;
   const url = `${BASE}d/${d.slug}.html`;
-  const title = `${d.title}の文例・テンプレート（無料で作成・印刷）｜${SITE}`;
-  const desc = `「${d.title}」の文例です。空欄を埋めるだけで、そのまま印刷できる文書ができます。登録不要・無料。${d.desc}`;
+  const title = `${d.title}の文例・テンプレート（無料でお試し作成）｜${SITE}`;
+  const desc = `「${d.title}」の文例です。空欄を埋めると、その場で文面ができあがります（お試し・登録不要）。印刷・保存できるWord版もあります。${d.desc}`;
   const same = s.docs.filter((x) => x !== d);
   const html = head(title, desc, url, "../") + `<main>
 <nav class="crumb"><a href="../">トップ</a> ＞ <a href="../g/${s.genre.id}.html">${esc(s.genre.name)}</a> ＞ ${esc(s.name)}</nav>
 <h1>${esc(d.title)}<small>の文例・テンプレート</small></h1>
-<p class="lead">入力欄を埋めると、文面に入ります。黄色の部分はまだ書き換えていない箇所です。できたら「印刷する」か「文章をコピー」を押してください。</p>
+<p class="lead">入力欄を埋めると、文面に入ります。黄色の部分はまだ書き換えていない箇所です。このページはお試し版です。印刷・保存して使うときは、Word版（BOOTH）をご利用ください。</p>
 <div class="app">
   <form class="fields" id="fields" autocomplete="off"></form>
   <div class="preview">
     <div class="tools">
       <span id="left"></span>
-      <button type="button" id="print">印刷する</button>
-      <button type="button" id="copy" class="sub">文章をコピー</button>
+      <a class="btn" href="${BOOTH}${s.booth}">印刷・保存はWord版で（BOOTH）</a>
     </div>
     <article class="paper" id="paper"></article>
   </div>
 </div>
+${d.tip ? `<section class="about">
+<h2>この文書について</h2>
+<p>${esc(d.tip.when)}</p>
+<h3>書くときのポイント</h3>
+<ul>${d.tip.points.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
+</section>` : ""}
 ${cta(s)}
 ${same.length ? `<section class="more">
 <h2>同じ分類の文書（${esc(s.name)}）</h2>
@@ -215,12 +233,12 @@ document.getElementById("none").hidden=any;});})();
 for (const g of GENRES) {
   const gs = sets.filter((s) => s.genre === g);
   const n = gs.reduce((a, s) => a + s.docs.length, 0);
-  const html = head(`${g.name}のお知らせ文・文例${n}種（無料で作成・印刷）｜${SITE}`,
-    `${g.name}で使うお知らせ文・案内文の文例${n}種。${gs.slice(0, 4).map((s) => s.name).join("、")}など。空欄を埋めるだけで、そのまま印刷できます。登録不要・無料。`,
+  const html = head(`${g.name}のお知らせ文・文例${n}種（無料でお試し作成）｜${SITE}`,
+    `${g.name}で使うお知らせ文・案内文の文例${n}種。${gs.slice(0, 4).map((s) => s.name).join("、")}など。空欄を埋めると、その場で文面を確認できます。印刷・保存できるWord版もあります。`,
     `${BASE}g/${g.id}.html`, "../") + `<main>
 <nav class="crumb"><a href="../">トップ</a> ＞ ${esc(g.name)}</nav>
 <h1>${esc(g.name)}<small>のお知らせ文・文例 ${n}種</small></h1>
-<p class="lead">使いたい文書を選んで、名前や日付を入れるだけで、A4で印刷できます。登録は不要です。</p>
+<p class="lead">使いたい文書を選んで、名前や日付を入れると、その場で文面を確認できます（お試し・登録不要）。印刷・保存はWord版（BOOTH）をご利用ください。</p>
 ${searchBox("この分野の中から探す")}
 ${gs.map((s) => setList(s, "../d/", "h2")).join("\n")}
 ${searchJs}
@@ -231,11 +249,11 @@ ${searchJs}
 }
 
 // トップページ
-const index = head(`${SITE}｜お知らせ文・案内文を無料で作成・印刷（${docs.length}種）`,
-  `町内会・PTA・賃貸管理・会社・お店で使うお知らせ文${docs.length}種。総会の案内、断水のお知らせ、休業のお知らせ、お礼状など。空欄を埋めるだけで、そのまま印刷できます。登録不要・無料。`,
+const index = head(`${SITE}｜お知らせ文・案内文を無料でお試し作成（${docs.length}種）`,
+  `町内会・PTA・賃貸管理・会社・お店で使うお知らせ文${docs.length}種。総会の案内、断水のお知らせ、休業のお知らせ、お礼状など。空欄を埋めると、その場で文面を確認できます。印刷・保存できるWord版もあります。`,
   BASE, "") + `<main>
 <h1>${SITE}<small>お知らせ文・案内文 ${docs.length}種</small></h1>
-<p class="lead">町内会・PTA・賃貸管理・会社・お店で使うお知らせ文を${docs.length}種用意しました。使いたい文書を選んで、名前や日付を入れるだけで、A4で印刷できます。登録は不要です。</p>
+<p class="lead">町内会・PTA・賃貸管理・会社・お店で使うお知らせ文を${docs.length}種用意しました。使いたい文書を選んで、名前や日付を入れると、その場で文面を確認できます（お試し・登録不要）。印刷・保存はWord版（BOOTH）をご利用ください。</p>
 ${searchBox("キーワードで探す（例：総会、断水、休業、お礼）")}
 <nav class="genres">${GENRES.map((g) => `<a href="#${g.id}">${esc(g.name)}</a>`).join("")}<a href="c/">計算ツール（家賃の日割り・残業代など）</a></nav>
 ${GENRES.map((g) => `<div class="genre" id="${g.id}">
@@ -244,8 +262,8 @@ ${sets.filter((s) => s.genre === g).map((s) => setList(s, "d/", "h3")).join("\n"
 </div>`).join("\n")}
 ${searchJs}
 <aside class="cta">
-<h2>Word版テンプレートもあります</h2>
-<p>ここにある文面は、すべて編集できるWordファイル（A4・1ページ）でも販売しています。ロゴを入れたり、表を足したりしたいときはこちらをどうぞ。</p>
+<h2>印刷・保存はWord版で</h2>
+<p>ここにある文面は、すべて編集できるWordファイル（A4・1ページ）で販売しています。そのまま印刷でき、ロゴを入れたり表を足したりもできます。</p>
 <p class="cta-links"><a class="btn" href="https://yumizeru.booth.pm/">BOOTHのショップを見る</a><a class="btn sub" href="https://note.com/yumizeru_friday">noteで書き方のコツを読む</a></p>
 </aside>
 </main>
@@ -263,5 +281,9 @@ ${urls.map((u) => `<url><loc>${u}</loc><lastmod>${today}</lastmod></url>`).join(
 `);
 fs.writeFileSync(path.join(out, "robots.txt"), `User-agent: *\nAllow: /\nSitemap: ${BASE}sitemap.xml\n`);
 fs.writeFileSync(path.join(out, ".nojekyll"), "");
+const noTip = docs.filter((d) => !d.tip).map((d) => d.slug);
+const extra = Object.keys(TIPS).filter((k) => !docs.some((d) => d.slug === k));
+if (noTip.length) console.log("解説なし:", noTip.join(" "));
+if (extra.length) console.log("使われない解説:", extra.join(" "));
 console.log(`${docs.length} pages, ${sets.length} sets, ${GENRES.length} genres`);
 for (const g of GENRES) console.log(g.name, sets.filter((s) => s.genre === g).map((s) => `${s.n}${s.note ? "" : "(noteなし)"}`).join(" "));

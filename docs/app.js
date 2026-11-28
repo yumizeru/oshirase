@@ -1,4 +1,4 @@
-// 文書ページ: 空欄の入力 → 文面に反映 → 印刷・コピー
+// 文書ページ: 空欄の入力 → 文面に反映（お試し版。印刷・保存は BOOTH の Word版）
 (function () {
   var D = window.DOC;
   if (!D) return;
@@ -104,30 +104,9 @@
     document.getElementById("left").textContent = n ? "黄色の箇所：あと" + n + "か所" : "すべて入力しました";
   }
 
-  // コピー用の文章
-  function text() {
-    return D.blocks.map(function (b) {
-      if (b.k === "ki") return "　" + fill(b.s[0]) + "：" + fill(b.s[1]);
-      if (b.k === "li") return "・" + fill(b.s);
-      if (b.k === "p") return "　" + fill(b.s);
-      if (b.k === "title") return "\n" + fill(b.s) + "\n";
-      if (b.k === "table") return "\n" + [b.s].concat(b.rows).map(function (r) { return r.map(function (c) { return fill(c); }).join("｜"); }).join("\n") + "\n";
-      return fill(b.s);
-    }).join("\n");
-  }
-
-  document.getElementById("print").addEventListener("click", function () { window.print(); });
-  var copyBtn = document.getElementById("copy");
-  copyBtn.addEventListener("click", function () {
-    var t = text();
-    function done() { copyBtn.textContent = "コピーしました"; setTimeout(function () { copyBtn.textContent = "文章をコピー"; }, 2000); }
-    if (navigator.clipboard) navigator.clipboard.writeText(t).then(done, fallback); else fallback();
-    function fallback() {
-      var ta = document.createElement("textarea");
-      ta.value = t; document.body.appendChild(ta); ta.select();
-      try { document.execCommand("copy"); done(); } catch (e) {}
-      document.body.removeChild(ta);
-    }
+  // お試し版: 文面の選択・コピー・右クリックはさせない（印刷・保存はWord版で）
+  ["copy", "cut", "contextmenu", "dragstart", "selectstart"].forEach(function (ev) {
+    paper.addEventListener(ev, function (e) { e.preventDefault(); });
   });
 
   render();

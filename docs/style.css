@@ -77,6 +77,14 @@ button.sub, .btn.sub { background: #fff; color: var(--navy); }
   font-family: "Yu Mincho", "YuMincho", "Hiragino Mincho ProN", "MS Mincho", serif;
   font-size: 15.5px; line-height: 1.85; color: #000;
 }
+.paper { position: relative; overflow: hidden; -webkit-user-select: none; user-select: none; }
+/* お試し版の透かし */
+.paper::after {
+  content: "お試し版　お試し版　お試し版"; position: absolute; left: 50%; top: 50%;
+  transform: translate(-50%, -50%) rotate(-30deg); white-space: nowrap; pointer-events: none;
+  font-family: "Hiragino Sans", "Yu Gothic", sans-serif; font-size: 64px; font-weight: bold;
+  color: rgba(31, 58, 95, .08);
+}
 .paper p { margin: 0; }
 .paper .right { text-align: right; }
 .paper .center { text-align: center; margin: 14px 0 8px; }
@@ -113,14 +121,16 @@ footer.site { max-width: 1120px; margin: 0 auto; padding: 8px 16px 32px; font-si
 
 @page { size: A4; margin: 18mm 18mm; }
 @media print {
+  /* お試し版は印刷しない（印刷・保存は Word版で） */
   body { background: #fff; }
-  header.site, footer.site, .crumb, h1, .lead, .fields, .tools, .cta, .more { display: none !important; }
-  main { padding: 0; max-width: none; }
-  .app { display: block; }
-  .paper { border: 0; box-shadow: none; padding: 0; min-height: 0; font-size: 11pt; }
-  .paper .ki { grid-template-columns: 9em 1fr; padding-left: 2em; }
-  .paper .contact { margin-left: 34%; }
-  .paper .ki span { font-weight: normal !important; }
-  .paper .todo, .paper .ok { background: none; }
-  .paper .sheet th { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body > * { display: none !important; }
+  body::before {
+    content: "このページはお試し版のため印刷できません。印刷・保存は Word版（yumizeru.booth.pm）をご利用ください。";
+    display: block; font-size: 14pt; padding: 40mm 10mm; text-align: center;
+  }
 }
+/* 文書ごとの解説 */
+.about { margin: 24px 0; }
+.about h2 { font-size: 18px; margin: 0 0 8px; }
+.about h3 { font-size: 15px; margin: 14px 0 6px; }
+.about ul { margin: 0; padding-left: 1.4em; line-height: 1.8; }
