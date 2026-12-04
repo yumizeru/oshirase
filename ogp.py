@@ -2,8 +2,8 @@
 from PIL import Image, ImageDraw, ImageFont
 W, H = 1200, 630
 BG, AC, SUB = (35, 57, 93), (255, 214, 90), (200, 210, 225)
-BOLD = "C:/Windows/Fonts/YuGothB.ttc"
-REG = "C:/Windows/Fonts/YuGothM.ttc"
+BOLD = "/Applications/Microsoft Word.app/Contents/Resources/DFonts/YuGothB.ttc"
+REG = "/Applications/Microsoft Word.app/Contents/Resources/DFonts/YuGothM.ttc"
 img = Image.new("RGB", (W, H), BG)
 d = ImageDraw.Draw(img)
 x = 80
