@@ -132,7 +132,7 @@ for (const g of GENRES) {
       if (t.sheet) return;
       const d = {
         slug: `s${n}-${String(i + 1).padStart(2, "0")}`, title: plain(t.title), set,
-        desc: summary(t), blocks: preview(blocks(t, conf)), names,
+        desc: summary(t), blocks: preview(blocks(t, conf)), full: blocks(t, conf), names,
       };
       d.tip = TIPS[d.slug];
       if (d.tip) d.desc = d.tip.when;
@@ -196,6 +196,35 @@ fs.rmSync(path.join(out, "g"), { recursive: true, force: true });
 fs.mkdirSync(path.join(out, "d"), { recursive: true });
 fs.mkdirSync(path.join(out, "g"), { recursive: true });
 
+// JS が動かない検索エンジンにも文面の書き出しが見えるように、お試しの部分を HTML でも置く（app.js が上書きする）
+function staticPaper(b) {
+  return b.filter((x) => x.k !== "cut").map((x) => {
+    if (x.k === "title") return `<h2>${esc(x.s)}</h2>`;
+    if (["p", "left", "right", "center"].includes(x.k)) return `<p class="${x.k}">${esc(x.s)}</p>`;
+    return "";
+  }).join("") + `<div class="cut"><p>この先の文面（本文の続き・記・お問い合わせ先など）と、印刷・保存はWord版で</p></div>`;
+}
+
+// 全文に入っている項目の一覧（文面そのものは出さず、何が書いてあるかだけ）
+function outline(b) {
+  const out = [];
+  const ps = b.filter((x) => x.k === "p").length;
+  if (ps) out.push(`あいさつと本文（${ps}段落）`);
+  const ki = b.filter((x) => x.k === "ki").map((x) => plain(x.s[0]).replace(/[：:]$/, ""));
+  if (ki.length) out.push(`記（${ki.join("・")}）`);
+  const li = b.filter((x) => x.k === "li").length;
+  if (li) { const lt = b.find((x) => x.k === "listTitle"); out.push(`${lt ? plain(lt.s) : "箇条書き"}（${li}項目）`); }
+  const tb = b.find((x) => x.k === "table");
+  if (tb) out.push(`記入用の表（${tb.s.map(plain).join("・")}）`);
+  if (b.some((x) => x.k === "contact")) out.push("お問い合わせ先（担当者・電話・受付時間）");
+  return out;
+}
+
+const crumbLd = (items) => `<script type="application/ld+json">${json({
+  "@context": "https://schema.org", "@type": "BreadcrumbList",
+  itemListElement: items.map(([name, item], i) => ({ "@type": "ListItem", position: i + 1, name, item })),
+})}</script>`;
+
 // 文書ページ
 for (const d of docs) {
   const s = d.set;
@@ -206,7 +235,7 @@ for (const d of docs) {
   const html = head(title, desc, url, "../") + `<main>
 <nav class="crumb"><a href="../">トップ</a> ＞ <a href="../g/${s.genre.id}.html">${esc(s.genre.name)}</a> ＞ ${esc(s.name)}</nav>
 <h1>${esc(d.title)}<small>の文例・テンプレート</small></h1>
-<p class="lead">入力欄を埋めると、文面に入ります。黄色の部分はまだ書き換えていない箇所です。このページはお試し版なので、文面は書き出しの部分だけ表示しています。全文と印刷・保存は、Word版（BOOTH）をご利用ください。</p>
+<p class="lead">${d.tip ? esc(d.tip.when) : ""}入力欄を埋めると、文面に入ります（黄色の部分はまだ書き換えていない箇所）。このページでは書き出しの部分を表示しています。全文と印刷・保存は、Word版（BOOTH）をご利用ください。</p>
 <div class="app">
   <form class="fields" id="fields" autocomplete="off"></form>
   <div class="preview">
@@ -214,13 +243,15 @@ for (const d of docs) {
       <span id="left"></span>
       <a class="btn" href="${BOOTH}${s.booth}">印刷・保存はWord版で（BOOTH）</a>
     </div>
-    <article class="paper" id="paper"></article>
+    <article class="paper" id="paper">${staticPaper(d.blocks)}</article>
   </div>
 </div>
+<section class="about">
+<h2>全文に入っている内容</h2>
+<ul>${outline(d.full).map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
+</section>
 ${d.tip ? `<section class="about">
-<h2>この文書について</h2>
-<p>${esc(d.tip.when)}</p>
-<h3>書くときのポイント</h3>
+<h2>書くときのポイント</h2>
 <ul>${d.tip.points.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
 </section>` : ""}
 ${cta(s)}
@@ -230,6 +261,7 @@ ${same.length ? `<section class="more">
 <p><a href="../g/${s.genre.id}.html">${esc(s.genre.name)}の文書をすべて見る</a></p>
 </section>` : ""}
 </main>
+${crumbLd([["トップ", BASE], [s.genre.name, `${BASE}g/${s.genre.id}.html`], [d.title, url]])}
 <script>window.DOC=${json({ set: s.n, names: d.names, blocks: d.blocks, booth: BOOTH + s.booth })}</script>
 <script src="../app.js"></script>
 ` + footer("../");
