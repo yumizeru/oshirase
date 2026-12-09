@@ -297,6 +297,70 @@ ${searchJs}
   fs.writeFileSync(path.join(out, "g", `${g.id}.html`), html);
 }
 
+
+// コラム（column/*.txt → docs/col/）。原稿の形: 頭に slug/title/desc/date/docs(関連する文書のslug、カンマ区切り)/src(出どころURL、カンマ区切り)、空行のあと本文（## 見出し、- 箇条書き、> 文例）
+const colDir = path.join(__dirname, "column");
+const cols = fs.existsSync(colDir) ? fs.readdirSync(colDir).filter((f) => f.endsWith(".txt")).sort().map((f) => {
+  const raw = fs.readFileSync(path.join(colDir, f), "utf8").replace(/\r/g, "");
+  const i = raw.indexOf("\n\n"); const m = {};
+  for (const l of raw.slice(0, i).split("\n")) { const k = l.indexOf(": "); if (k > 0) m[l.slice(0, k)] = l.slice(k + 2).trim(); }
+  m.body = raw.slice(i + 2); return m;
+}).sort((a, b) => (a.date < b.date ? 1 : -1)) : [];
+const colBody = (t) => {
+  const out = []; let para = [], ul = [], q = [];
+  const flush = () => {
+    if (para.length) out.push(`<p>${para.map(esc).join("<br>")}</p>`); para = [];
+    if (ul.length) out.push(`<ul>${ul.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>`); ul = [];
+    if (q.length) out.push(`<blockquote>${q.map((x) => esc(x) || "　").join("<br>")}</blockquote>`); q = [];
+  };
+  for (const l of t.split("\n")) {
+    if (l.startsWith(">")) { if (para.length || ul.length) flush(); q.push(l.slice(1).trim()); continue; }
+    if (q.length) flush();
+    if (!l.trim()) { flush(); continue; }
+    if (l.startsWith("## ")) { flush(); out.push(`<h2>${esc(l.slice(3))}</h2>`); continue; }
+    if (l.startsWith("- ")) { if (para.length) flush(); ul.push(l.slice(2)); continue; }
+    if (ul.length) flush();
+    para.push(l);
+  }
+  flush(); return out.join("\n");
+};
+if (cols.length) fs.mkdirSync(path.join(out, "col"), { recursive: true });
+for (const c of cols) {
+  const url = `${BASE}col/${c.slug}.html`;
+  const rel = (c.docs || "").split(",").map((x) => x.trim()).map((x) => docs.find((d) => d.slug === x)).filter(Boolean);
+  const srcs = (c.src || "").split(",").map((x) => x.trim()).filter(Boolean);
+  const html = head(`${c.title}｜${SITE}`, c.desc, url, "../") + `<main>
+<nav class="crumb"><a href="../">トップ</a> ＞ <a href="./">コラム</a> ＞ ${esc(c.title)}</nav>
+<article class="col">
+<h1>${esc(c.title)}</h1>
+<p class="date">${esc(c.date)}</p>
+${colBody(c.body)}
+</article>
+${rel.length ? `<section class="more">
+<h2>この記事に関係する文例（空欄を埋めてお試し作成）</h2>
+<ul class="list">${rel.map((d) => `<li><a href="../d/${d.slug}.html">${esc(d.title)}</a></li>`).join("")}</ul>
+</section>` : ""}
+${srcs.length ? `<section class="about"><h2>出どころ</h2><ul>${srcs.map((u) => `<li><a href="${u}" rel="nofollow">${esc(u)}</a></li>`).join("")}</ul></section>` : ""}
+<aside class="cta">
+<h2>印刷・保存はWord版で</h2>
+<p>このサイトの文面は、すべて編集できるWordファイル（A4・1ページ）で販売しています。</p>
+<p class="cta-links"><a class="btn" href="https://yumizeru.booth.pm/">BOOTHのショップを見る</a></p>
+</aside>
+</main>
+${crumbLd([["トップ", BASE], ["コラム", `${BASE}col/`], [c.title, url]])}
+` + footer("../");
+  fs.writeFileSync(path.join(out, "col", `${c.slug}.html`), html);
+}
+if (cols.length) {
+  const html = head(`コラム：お知らせ文・案内文の書き方｜${SITE}`, `町内会・PTA・賃貸管理・会社・お店のお知らせ文を書くときに迷うことを、1本ずつ解説します。`, `${BASE}col/`, "../") + `<main>
+<nav class="crumb"><a href="../">トップ</a> ＞ コラム</nav>
+<h1>コラム<small>お知らせ文・案内文の書き方</small></h1>
+<ul class="list">${cols.map((c) => `<li><a href="${c.slug}.html">${esc(c.title)}</a>（${esc(c.date)}）</li>`).join("")}</ul>
+</main>
+` + footer("../");
+  fs.writeFileSync(path.join(out, "col", "index.html"), html);
+}
+
 // トップページ
 const index = head(`${SITE}｜お知らせ文・案内文を無料でお試し作成（${docs.length}種）`,
   `町内会・PTA・賃貸管理・会社・お店で使うお知らせ文${docs.length}種。総会の案内、断水のお知らせ、休業のお知らせ、お礼状など。空欄を埋めると、その場で文面を確認できます。印刷・保存できるWord版もあります。`,
@@ -304,7 +368,7 @@ const index = head(`${SITE}｜お知らせ文・案内文を無料でお試し�
 <h1>${SITE}<small>お知らせ文・案内文 ${docs.length}種</small></h1>
 <p class="lead">町内会・PTA・賃貸管理・会社・お店で使うお知らせ文を${docs.length}種用意しました。使いたい文書を選んで、名前や日付を入れると、その場で文面を確認できます（お試し・登録不要）。印刷・保存はWord版（BOOTH）をご利用ください。</p>
 ${searchBox("キーワードで探す（例：総会、断水、休業、お礼）")}
-<nav class="genres">${GENRES.map((g) => `<a href="#${g.id}">${esc(g.name)}</a>`).join("")}<a href="c/">計算ツール（家賃の日割り・残業代など）</a></nav>
+<nav class="genres">${GENRES.map((g) => `<a href="#${g.id}">${esc(g.name)}</a>`).join("")}<a href="c/">計算ツール（家賃の日割り・残業代など）</a>${cols.length ? `<a href="col/">コラム（書き方の解説）</a>` : ""}</nav>
 ${GENRES.map((g) => `<div class="genre" id="${g.id}">
 <h2 class="genre-h"><a href="g/${g.id}.html">${esc(g.name)}</a></h2>
 ${sets.filter((s) => s.genre === g).map((s) => setList(s, "d/", "h3")).join("\n")}
@@ -322,7 +386,7 @@ fs.writeFileSync(path.join(out, "index.html"), index);
 // サイトマップ
 const today = new Date().toISOString().slice(0, 10);
 const calcs = fs.existsSync(path.join(out, "c")) ? fs.readdirSync(path.join(out, "c")).map((f) => `${BASE}c/${f === "index.html" ? "" : f}`) : [];
-const urls = [BASE, ...calcs, ...GENRES.map((g) => `${BASE}g/${g.id}.html`), ...docs.map((d) => `${BASE}d/${d.slug}.html`)];
+const urls = [BASE, ...calcs, ...(cols.length ? [`${BASE}col/`, ...cols.map((c) => `${BASE}col/${c.slug}.html`)] : []), ...GENRES.map((g) => `${BASE}g/${g.id}.html`), ...docs.map((d) => `${BASE}d/${d.slug}.html`)];
 fs.writeFileSync(path.join(out, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${urls.map((u) => `<url><loc>${u}</loc><lastmod>${today}</lastmod></url>`).join("\n")}

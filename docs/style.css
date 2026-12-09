@@ -139,3 +139,9 @@ footer.site { max-width: 1120px; margin: 0 auto; padding: 8px 16px 32px; font-si
 .about h2 { font-size: 18px; margin: 0 0 8px; }
 .about h3 { font-size: 15px; margin: 14px 0 6px; }
 .about ul { margin: 0; padding-left: 1.4em; line-height: 1.8; }
+
+/* コラム */
+.col h2 { margin-top: 1.8em; }
+.col p, .col li { line-height: 1.9; }
+.col .date { color: #777; font-size: .9em; }
+.col blockquote { margin: 1em 0; padding: .8em 1em; background: #f6f6f2; border-left: 4px solid #ccc; line-height: 1.9; }
