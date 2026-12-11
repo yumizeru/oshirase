@@ -145,3 +145,8 @@ footer.site { max-width: 1120px; margin: 0 auto; padding: 8px 16px 32px; font-si
 .col p, .col li { line-height: 1.9; }
 .col .date { color: #777; font-size: .9em; }
 .col blockquote { margin: 1em 0; padding: .8em 1em; background: #f6f6f2; border-left: 4px solid #ccc; line-height: 1.9; }
+
+.pr { background: #fff; border: 1px solid #c9c9c9; border-radius: 10px; padding: 14px 18px; margin: 24px 0 16px; }
+.pr h2 { font-size: 1rem; margin: 0 0 8px; }
+.pr ul { margin: 0 0 8px; padding-left: 1.2em; }
+.pr-n { font-size: .85rem; color: #555; margin: 0; }

@@ -324,6 +324,16 @@ const colBody = (t) => {
   }
   flush(); return out.join("\n");
 };
+// 広告（アフィリエイト）: affiliate.json の { "コラムのslug": [{ "name": 見出し, "text": ひとこと, "url": リンク }] }。無い・空なら何も出さない。3つまで
+const AFF = fs.existsSync(path.join(__dirname, "affiliate.json")) ? JSON.parse(fs.readFileSync(path.join(__dirname, "affiliate.json"), "utf8")) : {};
+const pr = (slug) => {
+  const a = (AFF[slug] || []).filter((x) => x.url).slice(0, 3);
+  return a.length ? `<aside class="pr">
+<h2>PR　あると便利なサービス</h2>
+<ul>${a.map((x) => `<li><a href="${esc(x.url)}" rel="sponsored nofollow noopener" target="_blank">${esc(x.name)}</a>${x.text ? `　${esc(x.text)}` : ""}</li>`).join("")}</ul>
+<p class="pr-n">この枠は広告（アフィリエイトリンク）です。</p>
+</aside>` : "";
+};
 if (cols.length) fs.mkdirSync(path.join(out, "col"), { recursive: true });
 for (const c of cols) {
   const url = `${BASE}col/${c.slug}.html`;
@@ -336,6 +346,7 @@ for (const c of cols) {
 <p class="date">${esc(c.date)}</p>
 ${colBody(c.body)}
 </article>
+${pr(c.slug)}
 ${rel.length ? `<section class="more">
 <h2>この記事に関係する文例（空欄を埋めてお試し作成）</h2>
 <ul class="list">${rel.map((d) => `<li><a href="../d/${d.slug}.html">${esc(d.title)}</a></li>`).join("")}</ul>
