@@ -15,7 +15,7 @@ const TAGLINE = "お知らせ文・案内文を無料でお試し作成";
 const GENRES = [
   { id: "chintai", price: 400, bundle: 9221013, name: "賃貸管理・マンション", sets: [1, 3, 6, 2, 4, 5, 9, 7] },
   { id: "chiiki", price: 600, bundle: 9221024, name: "町内会・PTA・学校・習い事", sets: [8, 126, 127, 10, 109, 21, 20, 81, 82, 36, 128, 136] },
-  { id: "shanai", price: 800, bundle: 9221040, name: "会社・職場の事務", sets: [15, 61, 62, 47, 45, 46, 16, 18, 57, 58, 59, 60, 31, 43, 51, 70, 150] },
+  { id: "shanai", price: 800, bundle: 9221040, set30: 9368537 /* 事務の定番30点セット 500円（2026-12-13） */, name: "会社・職場の事務", sets: [15, 61, 62, 47, 45, 46, 16, 18, 57, 58, 59, 60, 31, 43, 51, 70, 150] },
   { id: "mise", price: 800, bundle: 9221050, name: "お店・医院・お客様・取引先", sets: [13, 76, 14, 23, 134, 22, 84, 135, 137, 30, 17, 69, 77, 12, 19, 35] },
   { id: "kurashi", price: 400, bundle: 9221062, name: "あいさつ状・冠婚葬祭", sets: [29, 89, 90, 91, 92, 93, 94, 95, 145] },
 ];
@@ -181,7 +181,8 @@ const cta = (s) => `<aside class="cta">
 <h2>印刷・保存はWord版で</h2>
 <p>「${esc(s.name)}」${s.count}種を、そのまま編集できるWordファイル（A4・1ページ）にまとめました。差し替える箇所は黄色で分かるようにしてあります。</p>
 <p class="cta-links"><a class="btn" href="${BOOTH}${s.booth}">BOOTHで見る（${s.count}種）</a>${s.note ? `<a class="btn sub" href="${NOTE}${s.note}">noteで見る</a>` : ""}</p>
-<p class="bundle">「${esc(s.genre.name)}」の文書をまとめて使うなら、<a href="${BOOTH}${s.genre.bundle}">まとめ買いセット（${s.genre.sets.length}組・${s.genre.price.toLocaleString("ja-JP")}円）</a>がお得です。</p>
+<p class="bundle">「${esc(s.genre.name)}」の文書をまとめて使うなら、<a href="${BOOTH}${s.genre.bundle}">まとめ買いセット（${s.genre.sets.length}組・${s.genre.price.toLocaleString("ja-JP")}円）</a>がお得です。</p>${s.genre.set30 ? `
+<p class="bundle">申請書や議事録、Excelの請求書・勤怠表も一緒にそろえるなら、<a href="${BOOTH}${s.genre.set30}">事務の定番30点セット（500円）</a>もあります。</p>` : ""}
 </aside>`;
 
 // 組ごとの一覧（トップとジャンルのページで使う）
