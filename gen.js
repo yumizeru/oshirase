@@ -20,6 +20,26 @@ const GENRES = [
   { id: "kurashi", price: 400, bundle: 9221062, name: "あいさつ状・冠婚葬祭", sets: [29, 89, 90, 91, 92, 93, 94, 95, 145] },
 ];
 
+// 年末年始の特集ページ（docs/nenmatsu.html）。12月に「年末年始休業のお知らせ 例文」で探す人の入口（2026-12-14）
+const SET30 = 9368537; // 事務の定番30点セット 500円
+const NENMATSU = {
+  groups: [
+    ["年末年始の休業・営業・診療のお知らせ", ["s1-10", "s22-05", "s134-09", "s82-07", "s12-10", "s14-01", "s137-09", "s13-01"]],
+    ["年末年始のゴミ収集・教室やサークルのお休み", ["s6-05", "s20-07", "s128-07"]],
+    ["年末のあいさつ・社内の行事", ["s69-06", "s15-02", "s46-01", "s46-02"]],
+  ],
+  // 題名と説明文を「例文」で探す人に合わせる文書（年末年始の休業・営業そのもの）
+  kyugyo: ["s1-10", "s22-05", "s134-09", "s82-07"],
+  cols: ["nenmatsu-kyugyo", "nenmatsu-gomi", "nenmatsu-aisatsu", "bonenkai-annai", "osoji-annai", "nengajo-jimai", "yomawari-annai", "suidokan-toketsu", "mochu-kanchu"],
+};
+const nenmatsuSlugs = new Set(NENMATSU.groups.flatMap(([, x]) => x));
+// 今の時期の年末年始（10〜12月はその年、1〜2月は前の年の暮れ）
+const NOW = new Date(Date.now() + 9 * 3600 * 1000);
+const NY = NOW.getUTCMonth() >= 9 ? NOW.getUTCFullYear() : NOW.getUTCFullYear() - 1;
+const IN_SEASON = NOW.getUTCMonth() >= 10 || NOW.getUTCMonth() === 0;
+const wd = (y, m, d) => "日月火水木金土"[new Date(Date.UTC(y, m - 1, d)).getUTCDay()];
+const md = (y, m, d) => `${m}月${d}日（${wd(y, m, d)}）`;
+
 // BOOTHの商品番号と、公開済みのnote記事（QUEUE.md・booth_ids.txt から読む）
 function links() {
   const m = {};
@@ -177,12 +197,13 @@ const footer = (depth) => `<footer class="site">
 </html>
 `;
 
-const cta = (s) => `<aside class="cta">
+const cta = (s, ye) => `<aside class="cta">
 <h2>印刷・保存はWord版で</h2>
 <p>「${esc(s.name)}」${s.count}種を、そのまま編集できるWordファイル（A4・1ページ）にまとめました。差し替える箇所は黄色で分かるようにしてあります。</p>
 <p class="cta-links"><a class="btn" href="${BOOTH}${s.booth}">BOOTHで見る（${s.count}種）</a>${s.note ? `<a class="btn sub" href="${NOTE}${s.note}">noteで見る</a>` : ""}</p>
 <p class="bundle">「${esc(s.genre.name)}」の文書をまとめて使うなら、<a href="${BOOTH}${s.genre.bundle}">まとめ買いセット（${s.genre.sets.length}組・${s.genre.price.toLocaleString("ja-JP")}円）</a>がお得です。</p>${s.genre.set30 ? `
-<p class="bundle">申請書や議事録、Excelの請求書・勤怠表も一緒にそろえるなら、<a href="${BOOTH}${s.genre.set30}">事務の定番30点セット（500円）</a>もあります。</p>` : ""}
+<p class="bundle">申請書や議事録、Excelの請求書・勤怠表も一緒にそろえるなら、<a href="${BOOTH}${s.genre.set30}">事務の定番30点セット（500円）</a>もあります。</p>` : ye ? `
+<p class="bundle">年末調整の案内、忘年会の出欠、お客様へのお礼状など、年末の事務書類もそろえるなら、<a href="${BOOTH}${SET30}">事務の定番30点セット（500円）</a>もあります。</p>` : ""}
 </aside>`;
 
 // 組ごとの一覧（トップとジャンルのページで使う）
@@ -230,14 +251,17 @@ const crumbLd = (items) => `<script type="application/ld+json">${json({
 for (const d of docs) {
   const s = d.set;
   const url = `${BASE}d/${d.slug}.html`;
-  const title = `${d.title}の文例・テンプレート（無料でお試し作成）｜${SITE}`;
-  const desc = `「${d.title}」の文例です。空欄を埋めると、その場で文面ができあがります（お試し・登録不要）。印刷・保存できるWord版もあります。${d.desc}`;
+  const kyu = NENMATSU.kyugyo.includes(d.slug);
+  const title = kyu ? `${d.title}の例文・テンプレート｜空欄を埋めて無料で作成｜${SITE}` : `${d.title}の文例・テンプレート（無料でお試し作成）｜${SITE}`;
+  const desc = kyu ? `「${d.title}」の例文です。休みの期間、年内の最終日と年始の開始日、休み中の連絡先など、入れることがそろった文面を、空欄を埋めてその場で作れます（登録不要）。印刷・保存できるWord版もあります。${d.desc}`
+    : `「${d.title}」の文例です。空欄を埋めると、その場で文面ができあがります（お試し・登録不要）。印刷・保存できるWord版もあります。${d.desc}`;
   const same = s.docs.filter((x) => x !== d);
   const html = head(title, desc, url, "../") + `<main>
 <nav class="crumb"><a href="../">トップ</a> ＞ <a href="../g/${s.genre.id}.html">${esc(s.genre.name)}</a> ＞ ${esc(s.name)}</nav>
 <h1>${esc(d.title)}<small>の文例・テンプレート</small></h1>
 <p class="lead">${d.tip ? esc(d.tip.when) : ""}入力欄を埋めると、文面に入ります（黄色の部分はまだ書き換えていない箇所）。このページでは書き出しの部分を表示しています。全文と印刷・保存は、Word版（BOOTH）をご利用ください。</p>
-<div class="app">
+${nenmatsuSlugs.has(d.slug) ? `<p class="season"><a href="../nenmatsu.html">年末年始のお知らせ文をまとめて見る（休業・営業・ゴミ収集・あいさつ）</a></p>
+` : ""}<div class="app">
   <form class="fields" id="fields" autocomplete="off"></form>
   <div class="preview">
     <div class="tools">
@@ -255,7 +279,7 @@ ${d.tip ? `<section class="about">
 <h2>書くときのポイント</h2>
 <ul>${d.tip.points.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
 </section>` : ""}
-${cta(s)}
+${cta(s, nenmatsuSlugs.has(d.slug))}
 ${same.length ? `<section class="more">
 <h2>同じ分類の文書（${esc(s.name)}）</h2>
 <ul class="list">${same.map((x) => `<li><a href="${x.slug}.html">${esc(x.title)}</a></li>`).join("")}</ul>
@@ -356,7 +380,7 @@ ${srcs.length ? `<section class="about"><h2>出どころ</h2><ul>${srcs.map((u) 
 <aside class="cta">
 <h2>印刷・保存はWord版で</h2>
 <p>このサイトの文面は、すべて編集できるWordファイル（A4・1ページ）で販売しています。</p>
-<p class="cta-links"><a class="btn" href="https://yumizeru.booth.pm/">BOOTHのショップを見る</a></p>
+<p class="cta-links"><a class="btn" href="https://yumizeru.booth.pm/">BOOTHのショップを見る</a>${NENMATSU.cols.includes(c.slug) ? `<a class="btn sub" href="../nenmatsu.html">年末年始のお知らせ文をまとめて見る</a>` : ""}</p>
 </aside>
 </main>
 ${crumbLd([["トップ", BASE], ["コラム", `${BASE}col/`], [c.title, url]])}
@@ -373,14 +397,72 @@ if (cols.length) {
   fs.writeFileSync(path.join(out, "col", "index.html"), html);
 }
 
+// 年末年始の特集ページ
+{
+  const url = `${BASE}nenmatsu.html`;
+  const y1 = NY + 1;
+  const byslug = (x) => docs.find((d) => d.slug === x);
+  const groups = NENMATSU.groups.map(([h, xs]) => [h, xs.map(byslug).filter(Boolean)]).filter(([, xs]) => xs.length);
+  const ncols = NENMATSU.cols.map((x) => cols.find((c) => c.slug === x)).filter(Boolean);
+  const days = [[NY, 12, 26], [NY, 12, 27], [NY, 12, 28], [NY, 12, 29], [NY, 12, 30], [NY, 12, 31], [y1, 1, 1], [y1, 1, 2], [y1, 1, 3], [y1, 1, 4], [y1, 1, 5]];
+  const gl = (id) => GENRES.find((g) => g.id === id);
+  const html = head(`年末年始休業のお知らせ 例文・テンプレート集｜会社・お店・管理会社・教室向け（無料）｜${SITE}`,
+    `年末年始休業のお知らせの例文とテンプレートをまとめました。取引先へのメール、店頭の貼り紙、SNS用の短い文、入居者向け・病院・教室のお知らせまで、空欄を埋めてその場で作れます（登録不要）。${NY}〜${y1}年の曜日の早見表つき。`,
+    url, "") + `<main>
+<nav class="crumb"><a href="./">トップ</a> ＞ 年末年始のお知らせ</nav>
+<h1>年末年始休業のお知らせ<small>例文・テンプレート集</small></h1>
+<p class="lead">会社・お店・管理会社・教室で使う、年末年始のお知らせ文をまとめました。使いたい文書を選んで、名前や日付を入れると、その場で文面を確認できます（お試し・登録不要）。印刷・保存はWord版（BOOTH）をご利用ください。</p>
+${groups.map(([h, xs]) => `<section class="group">
+<h2>${esc(h)}</h2>
+<ul class="list">${xs.map((d) => `<li><a href="d/${d.slug}.html">${esc(d.title)}</a>（${esc(d.set.name)}）</li>`).join("")}</ul>
+</section>`).join("\n")}
+<section class="about">
+<h2>${NY}〜${y1}年の年末年始の曜日</h2>
+<p>年をまたぐので、新しい年の曜日をまちがえやすいところです。休みの期間を決めたら、ここで曜日を確かめてください。</p>
+<ul>${days.map(([y, m, d]) => `<li>${y}年${md(y, m, d)}</li>`).join("")}</ul>
+</section>
+<section class="about">
+<h2>年末年始休業のお知らせに入れること</h2>
+<ul>
+<li>休みの期間（曜日もつける）</li>
+<li>年内の最後の営業日と、年始の最初の営業日</li>
+<li>休み中に届いた問い合わせに、いつ返事をするか</li>
+<li>急ぎのときの連絡先（水もれ・故障など、休み中でもつながる窓口）</li>
+<li>一年のお礼と、来年もよろしくの一言</li>
+</ul>
+</section>
+<section class="about col">
+<h2>例文：取引先へのメール</h2>
+<blockquote>件名：年末年始休業のお知らせ（${md(NY, 12, 29)}〜${md(y1, 1, 4)}）<br>　<br>いつもお世話になっております。〇〇株式会社の〇〇です。<br>誠に勝手ながら、弊社は下記の期間を年末年始の休業とさせていただきます。<br>　<br>休業期間：${NY}年${md(NY, 12, 29)}〜${y1}年${md(y1, 1, 4)}<br>年内の最終営業日：${md(NY, 12, 28)}<br>年始の営業開始：${md(y1, 1, 5)}<br>　<br>休業中にいただいたご連絡には、${md(y1, 1, 5)}以降に順にお返事いたします。<br>本年も大変お世話になりました。来年もどうぞよろしくお願いいたします。</blockquote>
+<h2>例文：お店のSNS・店頭の短いお知らせ</h2>
+<blockquote>【年末年始のお休み】<br>${md(NY, 12, 30)}〜${md(y1, 1, 3)}はお休みします。<br>年内は${md(NY, 12, 29)}まで、年始は${md(y1, 1, 4)}から営業します。<br>今年も来ていただき、ありがとうございました。</blockquote>
+<p>日付と曜日は例です。自分の休みに合わせて書き換えてください。</p>
+</section>
+<aside class="cta">
+<h2>印刷・保存はWord版で</h2>
+<p>ここにある文面は、すべて編集できるWordファイル（A4・1ページ）で販売しています。分野ごとのまとめ買いセットもあります。</p>
+<p class="cta-links"><a class="btn" href="${BOOTH}${SET30}">事務の定番30点セット（500円）</a><a class="btn sub" href="${BOOTH}${gl("chintai").bundle}">賃貸管理のまとめ買い（${gl("chintai").price}円）</a><a class="btn sub" href="${BOOTH}${gl("mise").bundle}">お店・医院のまとめ買い（${gl("mise").price}円）</a></p>
+<p class="bundle">事務の定番30点セットには、年末調整の案内と提出チェックリスト、忘年会の案内と出欠、お客様へのお礼状、Excelの請求書・勤怠表などが入っています。</p>
+</aside>
+${ncols.length ? `<section class="more">
+<h2>年末年始のお知らせの書き方（コラム）</h2>
+<ul class="list">${ncols.map((c) => `<li><a href="col/${c.slug}.html">${esc(c.title)}</a></li>`).join("")}</ul>
+</section>` : ""}
+</main>
+${crumbLd([["トップ", BASE], ["年末年始のお知らせ", url]])}
+` + footer("");
+  fs.writeFileSync(path.join(out, "nenmatsu.html"), html);
+}
+
 // トップページ
 const index = head(`${SITE}｜お知らせ文・案内文を無料でお試し作成（${docs.length}種）`,
   `町内会・PTA・賃貸管理・会社・お店で使うお知らせ文${docs.length}種。総会の案内、断水のお知らせ、休業のお知らせ、お礼状など。空欄を埋めると、その場で文面を確認できます。印刷・保存できるWord版もあります。`,
   BASE, "") + `<main>
 <h1>${SITE}<small>お知らせ文・案内文 ${docs.length}種</small></h1>
 <p class="lead">町内会・PTA・賃貸管理・会社・お店で使うお知らせ文を${docs.length}種用意しました。使いたい文書を選んで、名前や日付を入れると、その場で文面を確認できます（お試し・登録不要）。印刷・保存はWord版（BOOTH）をご利用ください。</p>
-${searchBox("キーワードで探す（例：総会、断水、休業、お礼）")}
-<nav class="genres">${GENRES.map((g) => `<a href="#${g.id}">${esc(g.name)}</a>`).join("")}<a href="c/">計算ツール（家賃の日割り・残業代など）</a>${cols.length ? `<a href="col/">コラム（書き方の解説）</a>` : ""}</nav>
+${IN_SEASON ? `<p class="season"><a href="nenmatsu.html">年末年始休業のお知らせ 例文・テンプレート集（休業・営業・ゴミ収集・あいさつ）</a></p>
+` : ""}${searchBox("キーワードで探す（例：総会、断水、休業、お礼）")}
+<nav class="genres"><a href="nenmatsu.html">年末年始のお知らせ</a>${GENRES.map((g) => `<a href="#${g.id}">${esc(g.name)}</a>`).join("")}<a href="c/">計算ツール（家賃の日割り・残業代など）</a>${cols.length ? `<a href="col/">コラム（書き方の解説）</a>` : ""}</nav>
 ${GENRES.map((g) => `<div class="genre" id="${g.id}">
 <h2 class="genre-h"><a href="g/${g.id}.html">${esc(g.name)}</a></h2>
 ${sets.filter((s) => s.genre === g).map((s) => setList(s, "d/", "h3")).join("\n")}
@@ -398,7 +480,7 @@ fs.writeFileSync(path.join(out, "index.html"), index);
 // サイトマップ
 const today = new Date().toISOString().slice(0, 10);
 const calcs = fs.existsSync(path.join(out, "c")) ? fs.readdirSync(path.join(out, "c")).map((f) => `${BASE}c/${f === "index.html" ? "" : f}`) : [];
-const urls = [BASE, ...calcs, ...(cols.length ? [`${BASE}col/`, ...cols.map((c) => `${BASE}col/${c.slug}.html`)] : []), ...GENRES.map((g) => `${BASE}g/${g.id}.html`), ...docs.map((d) => `${BASE}d/${d.slug}.html`)];
+const urls = [BASE, `${BASE}nenmatsu.html`, ...calcs, ...(cols.length ? [`${BASE}col/`, ...cols.map((c) => `${BASE}col/${c.slug}.html`)] : []), ...GENRES.map((g) => `${BASE}g/${g.id}.html`), ...docs.map((d) => `${BASE}d/${d.slug}.html`)];
 fs.writeFileSync(path.join(out, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${urls.map((u) => `<url><loc>${u}</loc><lastmod>${today}</lastmod></url>`).join("\n")}
