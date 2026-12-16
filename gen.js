@@ -9,6 +9,8 @@ const BASE = "https://yumizeru.github.io/oshirase/";
 const SITE = "お知らせ文メーカー";
 const NOTE = "https://note.com/yumizeru_friday/n/";
 const BOOTH = "https://yumizeru.booth.pm/items/";
+// BOOTH へのリンクにつける印（Google アナリティクスで「お知らせ文メーカーから来た」と分けるため。2026-12-16）
+const UTM = "?utm_source=oshirase&utm_medium=referral";
 const TAGLINE = "お知らせ文・案内文を無料でお試し作成";
 
 // ジャンル（並び順もこのとおり）
@@ -191,7 +193,7 @@ const head = (title, desc, url, depth) => `<!doctype html>
 
 const footer = (depth) => `<footer class="site">
 <p>このサイトはお試し版です（登録不要・無料）。文面は書き出しの部分だけ表示しています。全文と印刷・保存は、Word版（BOOTH）をご利用ください。内容は、契約や会則・社内のルールに合わせてご確認ください。</p>
-<p><a href="${depth}">${SITE}</a>　｜　<a href="${depth}c/">計算ツール</a>　｜　<a href="https://yumizeru.booth.pm/items/9218710">無料お試し版</a>　｜　<a href="https://yumizeru.booth.pm/">Word版テンプレート（BOOTH）</a>　｜　<a href="https://note.com/yumizeru_friday">書き方のコツ（note）</a>　｜　<a href="https://x.com/jimu_template">X</a></p>
+<p><a href="${depth}">${SITE}</a>　｜　<a href="${depth}c/">計算ツール</a>　｜　<a href="https://yumizeru.booth.pm/items/9218710${UTM}">無料お試し版</a>　｜　<a href="https://yumizeru.booth.pm/${UTM}">Word版テンプレート（BOOTH）</a>　｜　<a href="https://note.com/yumizeru_friday">書き方のコツ（note）</a>　｜　<a href="https://x.com/jimu_template">X</a></p>
 </footer>
 </body>
 </html>
@@ -200,7 +202,7 @@ const footer = (depth) => `<footer class="site">
 const cta = (s, ye) => `<aside class="cta">
 <h2>印刷・保存はWord版で</h2>
 <p>「${esc(s.name)}」${s.count}種を、そのまま編集できるWordファイル（A4・1ページ）にまとめました。差し替える箇所は黄色で分かるようにしてあります。</p>
-<p class="cta-links"><a class="btn" href="${BOOTH}${s.booth}">BOOTHで見る（${s.count}種）</a>${s.note ? `<a class="btn sub" href="${NOTE}${s.note}">noteで見る</a>` : ""}</p>
+<p class="cta-links"><a class="btn" href="${BOOTH}${s.booth}${UTM}">BOOTHで見る（${s.count}種）</a>${s.note ? `<a class="btn sub" href="${NOTE}${s.note}">noteで見る</a>` : ""}</p>
 <p class="bundle">「${esc(s.genre.name)}」の文書をまとめて使うなら、<a href="${BOOTH}${s.genre.bundle}">まとめ買いセット（${s.genre.sets.length}組・${s.genre.price.toLocaleString("ja-JP")}円）</a>がお得です。</p>${s.genre.set30 ? `
 <p class="bundle">申請書や議事録、Excelの請求書・勤怠表も一緒にそろえるなら、<a href="${BOOTH}${s.genre.set30}">事務の定番30点セット（500円）</a>もあります。</p>` : ye ? `
 <p class="bundle">年末調整の案内、忘年会の出欠、お客様へのお礼状など、年末の事務書類もそろえるなら、<a href="${BOOTH}${SET30}">事務の定番30点セット（500円）</a>もあります。</p>` : ""}
@@ -266,7 +268,7 @@ ${nenmatsuSlugs.has(d.slug) ? `<p class="season"><a href="../nenmatsu.html">年�
   <div class="preview">
     <div class="tools">
       <span id="left"></span>
-      <a class="btn" href="${BOOTH}${s.booth}">印刷・保存はWord版で（BOOTH）</a>
+      <a class="btn" href="${BOOTH}${s.booth}${UTM}">印刷・保存はWord版で（BOOTH）</a>
     </div>
     <article class="paper" id="paper">${staticPaper(d.blocks)}</article>
   </div>
@@ -287,7 +289,7 @@ ${same.length ? `<section class="more">
 </section>` : ""}
 </main>
 ${crumbLd([["トップ", BASE], [s.genre.name, `${BASE}g/${s.genre.id}.html`], [d.title, url]])}
-<script>window.DOC=${json({ set: s.n, names: d.names, blocks: d.blocks, booth: BOOTH + s.booth })}</script>
+<script>window.DOC=${json({ set: s.n, names: d.names, blocks: d.blocks, booth: BOOTH + s.booth + UTM })}</script>
 <script src="../app.js"></script>
 ` + footer("../");
   fs.writeFileSync(path.join(out, "d", `${d.slug}.html`), html);
@@ -323,7 +325,7 @@ ${searchJs}
 }
 
 
-// コラム（column/*.txt → docs/col/）。原稿の形: 頭に slug/title/desc/date/docs(関連する文書のslug、カンマ区切り)/src(出どころURL、カンマ区切り)、空行のあと本文（## 見出し、- 箇条書き、> 文例）
+// コラム（column/*.txt → docs/col/）。原稿の形: 頭に slug/title/desc/date/docs(関連する文書のslug、カンマ区切り)/src(出どころURL、カンマ区切り)/answer(先に答えを2〜3文、任意)、空行のあと本文（## 見出し、- 箇条書き、> 文例、Q. 問い と A. 答え の行はよくある質問として FAQPage にも出す）
 const colDir = path.join(__dirname, "column");
 const cols = fs.existsSync(colDir) ? fs.readdirSync(colDir).filter((f) => f.endsWith(".txt")).sort().map((f) => {
   const raw = fs.readFileSync(path.join(colDir, f), "utf8").replace(/\r/g, "");
@@ -343,12 +345,22 @@ const colBody = (t) => {
     if (q.length) flush();
     if (!l.trim()) { flush(); continue; }
     if (l.startsWith("## ")) { flush(); out.push(`<h2>${esc(l.slice(3))}</h2>`); continue; }
+    if (l.startsWith("Q. ")) { flush(); out.push(`<dl class="faq"><dt>${esc(l.slice(3))}</dt>`); continue; }
+    if (l.startsWith("A. ")) { flush(); out.push(`<dd>${esc(l.slice(3))}</dd></dl>`); continue; }
     if (l.startsWith("- ")) { if (para.length) flush(); ul.push(l.slice(2)); continue; }
     if (ul.length) flush();
     para.push(l);
   }
   flush(); return out.join("\n");
 };
+// よくある質問（本文の Q. / A. の行）→ FAQPage の構造化データ。AI や検索に「問いと答え」として読ませるため（2026-12-16）
+const faqs = (t) => { const r = []; let q = null;
+  for (const l of t.split("\n")) { if (l.startsWith("Q. ")) q = l.slice(3).trim(); else if (l.startsWith("A. ") && q) { r.push([q, l.slice(3).trim()]); q = null; } }
+  return r; };
+const faqLd = (xs) => xs.length ? `<script type="application/ld+json">${json({
+  "@context": "https://schema.org", "@type": "FAQPage",
+  mainEntity: xs.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })),
+})}</script>` : "";
 // 広告（アフィリエイト）: affiliate.json の { "コラムのslug": [{ "name": 見出し, "text": ひとこと, "url": リンク }] }。無い・空なら何も出さない。3つまで
 const AFF = fs.existsSync(path.join(__dirname, "affiliate.json")) ? JSON.parse(fs.readFileSync(path.join(__dirname, "affiliate.json"), "utf8")) : {};
 const pr = (slug) => {
@@ -369,6 +381,7 @@ for (const c of cols) {
 <article class="col">
 <h1>${esc(c.title)}</h1>
 <p class="date">${esc(c.date)}</p>
+${c.answer ? `<div class="answer"><p class="answer-h">この記事の答え</p><p>${esc(c.answer)}</p></div>` : ""}
 ${colBody(c.body)}
 </article>
 ${pr(c.slug)}
@@ -380,10 +393,11 @@ ${srcs.length ? `<section class="about"><h2>出どころ</h2><ul>${srcs.map((u) 
 <aside class="cta">
 <h2>印刷・保存はWord版で</h2>
 <p>このサイトの文面は、すべて編集できるWordファイル（A4・1ページ）で販売しています。</p>
-<p class="cta-links"><a class="btn" href="https://yumizeru.booth.pm/">BOOTHのショップを見る</a>${NENMATSU.cols.includes(c.slug) ? `<a class="btn sub" href="../nenmatsu.html">年末年始のお知らせ文をまとめて見る</a>` : ""}</p>
+<p class="cta-links"><a class="btn" href="https://yumizeru.booth.pm/${UTM}">BOOTHのショップを見る</a>${NENMATSU.cols.includes(c.slug) ? `<a class="btn sub" href="../nenmatsu.html">年末年始のお知らせ文をまとめて見る</a>` : ""}</p>
 </aside>
 </main>
 ${crumbLd([["トップ", BASE], ["コラム", `${BASE}col/`], [c.title, url]])}
+${faqLd(faqs(c.body))}
 ` + footer("../");
   fs.writeFileSync(path.join(out, "col", `${c.slug}.html`), html);
 }
@@ -471,7 +485,7 @@ ${searchJs}
 <aside class="cta">
 <h2>印刷・保存はWord版で</h2>
 <p>ここにある文面は、すべて編集できるWordファイル（A4・1ページ）で販売しています。そのまま印刷でき、ロゴを入れたり表を足したりもできます。</p>
-<p class="cta-links"><a class="btn" href="https://yumizeru.booth.pm/">BOOTHのショップを見る</a><a class="btn sub" href="https://note.com/yumizeru_friday">noteで書き方のコツを読む</a></p>
+<p class="cta-links"><a class="btn" href="https://yumizeru.booth.pm/${UTM}">BOOTHのショップを見る</a><a class="btn sub" href="https://note.com/yumizeru_friday">noteで書き方のコツを読む</a></p>
 </aside>
 </main>
 ` + footer("");

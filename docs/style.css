@@ -144,6 +144,14 @@ footer.site { max-width: 1120px; margin: 0 auto; padding: 8px 16px 32px; font-si
 .col h2 { margin-top: 1.8em; }
 .col p, .col li { line-height: 1.9; }
 .col .date { color: #777; font-size: .9em; }
+.col .answer { margin: 1em 0 1.5em; padding: .9em 1.1em; border: 2px solid #2f6f4f; border-radius: 8px; background: #f3f8f4; line-height: 1.9; }
+.col .answer-h { margin: 0 0 .3em; font-weight: bold; color: #2f6f4f; }
+.col .answer p:last-child { margin: 0; }
+.col dl.faq { margin: 1em 0; padding: .8em 1em; border: 1px solid #ddd; border-radius: 8px; }
+.col dl.faq dt { font-weight: bold; line-height: 1.8; }
+.col dl.faq dt::before { content: "Q. "; color: #2f6f4f; }
+.col dl.faq dd { margin: .4em 0 0; line-height: 1.9; }
+.col dl.faq dd::before { content: "A. "; font-weight: bold; color: #a0522d; }
 .col blockquote { margin: 1em 0; padding: .8em 1em; background: #f6f6f2; border-left: 4px solid #ccc; line-height: 1.9; }
 
 .pr { background: #fff; border: 1px solid #c9c9c9; border-radius: 10px; padding: 14px 18px; margin: 24px 0 16px; }
