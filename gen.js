@@ -35,6 +35,35 @@ const NENMATSU = {
   cols: ["nenmatsu-kyugyo", "nenmatsu-gomi", "nenmatsu-aisatsu", "bonenkai-annai", "osoji-annai", "nengajo-jimai", "yomawari-annai", "suidokan-toketsu", "mochu-kanchu"],
 };
 const nenmatsuSlugs = new Set(NENMATSU.groups.flatMap(([, x]) => x));
+// 検索で表示が多いページの題名・説明（2026-12-31）。文書ページはお試しなので「コピペ」とは書かない
+const SEO = {
+  "s126-03": {
+    title: "クリスマス会のお知らせ 例文｜無料テンプレート",
+    desc: "クリスマス会のお知らせの例文です。日時・場所・参加費・出欠の期限を空欄に入れると、無料でその場で文面を確認できます。子ども会・町内会向けのテンプレートです。",
+  },
+  "s3-04": {
+    title: "車両移動のお願い 例文｜工事・点検の駐車場",
+    desc: "駐車場の工事や点検で、車の移動をお願いするときの例文です。移動の期限と一時的な置き場所を空欄に入れると、無料でその場で文面を確認できます。入居者向けのテンプレートです。",
+  },
+  "s8-05": {
+    title: "町内会役員選出のお願い 例文｜無料テンプレート",
+    desc: "町内会・自治会の役員選出のお願いの例文です。選ぶ役・任期・返事の期限を空欄に入れると、無料でその場で文面を確認できます。回覧や掲示に使えるテンプレートです。",
+  },
+  "s10-02": {
+    title: "PTA役員選出のお願い 例文｜無料テンプレート",
+    desc: "PTA・保護者会の役員選出のお願いの例文です。選ぶ役と返事の期限を空欄に入れると、無料でその場で文面を確認できます。学級向けのテンプレートです。",
+  },
+};
+const COL_SEO = {
+  "osoji-annai": {
+    title: "大掃除のお知らせ 例文｜無料で使える案内文",
+    desc: "大掃除・一斉清掃のお知らせの例文です。職場・町内会・マンションで使える案内文を、日時・持ち物・分担つきでまとめました。無料で読めて、文例はそのまま使えます。",
+  },
+  "yakuin-senshutsu": {
+    title: "町内会役員選出のお願い 例文｜無料テンプレート",
+    desc: "町内会・自治会の役員選出のお願いの例文です。出す時期、入れること（人数・任期・選び方・相談先）、回覧の文例をまとめました。無料で読めて、文例はそのまま使えます。",
+  },
+};
 // 今の時期の年末年始（10〜12月はその年、1〜2月は前の年の暮れ）
 const NOW = new Date(Date.now() + 9 * 3600 * 1000);
 const NY = NOW.getUTCMonth() >= 9 ? NOW.getUTCFullYear() : NOW.getUTCFullYear() - 1;
@@ -254,9 +283,10 @@ for (const d of docs) {
   const s = d.set;
   const url = `${BASE}d/${d.slug}.html`;
   const kyu = NENMATSU.kyugyo.includes(d.slug);
-  const title = kyu ? `${d.title}の例文・テンプレート｜空欄を埋めて無料で作成｜${SITE}` : `${d.title}の文例・テンプレート（無料でお試し作成）｜${SITE}`;
-  const desc = kyu ? `「${d.title}」の例文です。休みの期間、年内の最終日と年始の開始日、休み中の連絡先など、入れることがそろった文面を、空欄を埋めてその場で作れます（登録不要）。印刷・保存できるWord版もあります。${d.desc}`
-    : `「${d.title}」の文例です。空欄を埋めると、その場で文面ができあがります（お試し・登録不要）。印刷・保存できるWord版もあります。${d.desc}`;
+  const seo = SEO[d.slug];
+  const title = seo ? seo.title : (kyu ? `${d.title}の例文・テンプレート｜空欄を埋めて無料で作成｜${SITE}` : `${d.title}の文例・テンプレート（無料でお試し作成）｜${SITE}`);
+  const desc = seo ? seo.desc : (kyu ? `「${d.title}」の例文です。休みの期間、年内の最終日と年始の開始日、休み中の連絡先など、入れることがそろった文面を、空欄を埋めてその場で作れます（登録不要）。印刷・保存できるWord版もあります。${d.desc}`
+    : `「${d.title}」の文例です。空欄を埋めると、その場で文面ができあがります（お試し・登録不要）。印刷・保存できるWord版もあります。${d.desc}`);
   const same = s.docs.filter((x) => x !== d);
   const html = head(title, desc, url, "../") + `<main>
 <nav class="crumb"><a href="../">トップ</a> ＞ <a href="../g/${s.genre.id}.html">${esc(s.genre.name)}</a> ＞ ${esc(s.name)}</nav>
@@ -376,7 +406,8 @@ for (const c of cols) {
   const url = `${BASE}col/${c.slug}.html`;
   const rel = (c.docs || "").split(",").map((x) => x.trim()).map((x) => docs.find((d) => d.slug === x)).filter(Boolean);
   const srcs = (c.src || "").split(",").map((x) => x.trim()).filter(Boolean);
-  const html = head(`${c.title}｜${SITE}`, c.desc, url, "../") + `<main>
+  const colSeo = COL_SEO[c.slug];
+  const html = head(colSeo ? colSeo.title : `${c.title}｜${SITE}`, colSeo ? colSeo.desc : c.desc, url, "../") + `<main>
 <nav class="crumb"><a href="../">トップ</a> ＞ <a href="./">コラム</a> ＞ ${esc(c.title)}</nav>
 <article class="col">
 <h1>${esc(c.title)}</h1>
